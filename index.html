@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teste de Compartilhamento WhatsApp</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f2f5;
+        }
+        .card {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            max-width: 300px;
+        }
+        img {
+            width: 100%;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+        button {
+            background-color: #25D366;
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background-color: #128C7E;
+        }
+        .status {
+            margin-top: 10px;
+            font-size: 12px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <!-- Substitua pela URL da sua imagem real -->
+        <img id="imagemPreview" src="certificado.svg" alt="Imagem de Teste">
+        <h3>Compartilhar Produto</h3>
+        <p>Clique abaixo para enviar esta imagem via WhatsApp.</p>
+        
+        <button id="btnCompartilhar">Enviar p/ WhatsApp</button>
+        <p id="mensagemStatus" class="status"></p>
+    </div>
+
+    <script>
+        const btn = document.getElementById('btnCompartilhar');
+        const status = document.getElementById('mensagemStatus');
+
+        btn.addEventListener('click', async () => {
+            const imageUrl = document.getElementById('imagemPreview').src;
+            const fileName = 'foto-teste.jpg';
+            
+            status.textContent = "Processando imagem...";
+
+            try {
+                // 1. Busca a imagem (Fetch)
+                const response = await fetch(imageUrl);
+                const blob = await response.blob();
+                
+                // 2. Cria o arquivo real
+                const file = new File([blob], fileName, { type: blob.type });
+
+                // 3. Verifica suporte e compartilha
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: 'Confira este item!',
+                        text: 'Olha o que eu vi no site:'
+                    });
+                    status.textContent = "Seletor aberto!";
+                } else {
+                    // Plano B: Abre apenas o link se o navegador não permitir anexo
+                    status.textContent = "Anexo não suportado. Abrindo link...";
+                    window.open(`https://wa.me esta imagem: ${imageUrl}`, '_blank');
+                }
+            } catch (error) {
+                console.error('Erro:', error);
+                status.textContent = "Erro de segurança (CORS) ou rede.";
+                
+                // Tenta abrir o link direto mesmo com erro no anexo
+                window.open(`https://wa.me esta imagem: ${imageUrl}`, '_blank');
+            }
+        });
+    </script>
+
+</body>
+</html>
