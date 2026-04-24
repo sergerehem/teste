@@ -3,105 +3,83 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Teste de Compartilhamento WhatsApp</title>
+    <title>Compartilhar Personalizado</title>
     <style>
-        body {
-            font-family: sans-serif;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            height: 100vh;
-            margin: 0;
-            background-color: #f0f2f5;
-        }
-        .card {
-            background: white;
-            padding: 20px;
-            border-radius: 15px;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-            text-align: center;
-            max-width: 300px;
-        }
-        img {
-            width: 100%;
-            border-radius: 10px;
-            margin-bottom: 15px;
-        }
-        button {
-            background-color: #25D366;
-            color: white;
-            border: none;
-            padding: 12px 20px;
-            border-radius: 8px;
-            font-size: 16px;
-            font-weight: bold;
-            cursor: pointer;
-            width: 100%;
-            transition: background 0.3s;
-        }
-        button:hover {
-            background-color: #128C7E;
-        }
-        .status {
-            margin-top: 10px;
-            font-size: 12px;
-            color: #666;
-        }
+        body { font-family: sans-serif; display: flex; justify-content: center; padding: 20px; background: #f0f2f5; }
+        .card { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); width: 100%; max-width: 400px; }
+        input, textarea { width: 100%; margin-bottom: 15px; padding: 10px; border: 1px solid #ccc; border-radius: 5px; box-sizing: border-box; }
+        textarea { height: 80px; resize: none; }
+        button { background: #25D366; color: white; border: none; padding: 15px; border-radius: 8px; font-weight: bold; width: 100%; cursor: pointer; }
+        .preview { width: 100%; max-height: 200px; object-fit: contain; margin-bottom: 15px; display: none; }
     </style>
 </head>
 <body>
 
-    <div class="card">
-        <!-- Substitua pela URL da sua imagem real -->
-        <img id="imagemPreview" src="certificado.svg" alt="Imagem de Teste">
-        <h3>Compartilhar Produto</h3>
-        <p>Clique abaixo para enviar esta imagem via WhatsApp.</p>
-        
-        <button id="btnCompartilhar">Enviar p/ WhatsApp</button>
-        <p id="mensagemStatus" class="status"></p>
-    </div>
+<div class="card">
+    <h3>Criar Compartilhamento</h3>
+    
+    <label>1. Escolha a Imagem:</label>
+    <input type="file" id="inputImagem" accept="image/*">
+    <img id="preview" class="preview">
 
-    <script>
-        const btn = document.getElementById('btnCompartilhar');
-        const status = document.getElementById('mensagemStatus');
+    <label>2. Digite o Texto:</label>
+    <textarea id="inputTexto" placeholder="Escreva a legenda aqui..."></textarea>
 
-        btn.addEventListener('click', async () => {
-            const imageUrl = document.getElementById('imagemPreview').src;
-            const fileName = 'certificado.svg';
-            
-            status.textContent = "Processando imagem...";
+    <button id="btnShare">Compartilhar no WhatsApp</button>
+    <p id="status" style="font-size: 12px; color: #666; text-align: center; margin-top: 10px;"></p>
+</div>
 
-            try {
-                // 1. Busca a imagem (Fetch)
-                const response = await fetch(imageUrl);
-                const blob = await response.blob();
-                
-                // 2. Cria o arquivo real
-                const file = new File([blob], fileName, { type: blob.type });
+<script>
+    const inputImagem = document.getElementById('inputImagem');
+    const inputTexto = document.getElementById('inputTexto');
+    const btnShare = document.getElementById('btnShare');
+    const preview = document.getElementById('preview');
+    const status = document.getElementById('status');
 
-                // 3. Verifica suporte e compartilha
-                if (navigator.canShare && navigator.canShare({ files: [file] })) {
-                    await navigator.share({
-                        files: [file],
-                        title: 'Confira este item!',
-                        text: 'Olha o que eu vi no site:'
-                    });
-                    status.textContent = "Seletor aberto!";
-                } else {
-                    // Plano B: Abre apenas o link se o navegador não permitir anexo
-                    status.textContent = "Anexo não suportado. Abrindo link...";
-                    window.open(`https://wa.me esta imagem: ${imageUrl}`, '_blank');
-                }
-            } catch (error) {
-                console.error('Erro:', error);
-                status.textContent = "Erro de segurança (CORS) ou rede.";
-                
-                // Tenta abrir o link direto mesmo com erro no anexo
-                window.open(`https://wa.me esta imagem: ${imageUrl}`, '_blank');
+    // Mostra uma prévia da imagem escolhida
+    inputImagem.addEventListener('change', function() {
+        const file = this.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+        }
+    });
+
+    btnShare.addEventListener('click', async () => {
+        const file = inputImagem.files[0];
+        const texto = inputTexto.value;
+
+        if (!file) {
+            alert("Por favor, selecione uma imagem primeiro!");
+            return;
+        }
+
+        status.textContent = "Abrindo compartilhamento...";
+
+        try {
+            // Verifica se o navegador suporta compartilhar arquivos
+            if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                await navigator.share({
+                    files: [file],
+                    text: texto,
+                    title: 'Compartilhar'
+                });
+                status.textContent = "Pronto!";
+            } else {
+                status.textContent = "Seu navegador não suporta envio de arquivos.";
+                // Plano B (Apenas texto)
+                window.open(`https://wa.me{encodeURIComponent(texto)}`);
             }
-        });
-    </script>
+        } catch (err) {
+            console.error(err);
+            status.textContent = "O compartilhamento foi cancelado ou falhou.";
+        }
+    });
+</script>
 
 </body>
 </html>
